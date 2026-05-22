@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GitLab Viewer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Репозитории">
+        <section class="connection-panel">
+          <div>
+            <h1>GitLab Viewer</h1>
+            <p>Легкий просмотр репозиториев, веток, коммитов и merge requests.</p>
+          </div>
+
+          <label>
+            <span>GitLab URL</span>
+            <input id="gitlabUrl" type="url" placeholder="https://gitlab.com" autocomplete="url" />
+          </label>
+
+          <label>
+            <span>Personal access token</span>
+            <input id="gitlabToken" type="password" placeholder="glpat-..." autocomplete="off" />
+          </label>
+
+          <div class="toolbar">
+            <button id="connectBtn" class="primary-btn" type="button">Подключиться</button>
+            <button id="clearBtn" class="icon-btn" type="button" title="Очистить сохраненные настройки" aria-label="Очистить">
+              ⨯
+            </button>
+          </div>
+
+          <label class="check-row">
+            <input id="rememberSettings" type="checkbox" />
+            <span>Запомнить URL и токен в этом браузере</span>
+          </label>
+        </section>
+
+        <section class="repo-panel">
+          <div class="section-head">
+            <h2>Репозитории</h2>
+            <span id="repoCount" class="muted">0</span>
+          </div>
+          <input id="repoSearch" type="search" placeholder="Фильтр по названию" autocomplete="off" />
+          <div id="repoList" class="repo-list" role="list"></div>
+        </section>
+      </aside>
+
+      <section class="content">
+        <header class="project-header">
+          <div>
+            <p id="projectNamespace" class="eyebrow">Проект не выбран</p>
+            <h2 id="projectTitle">Выберите репозиторий</h2>
+          </div>
+          <a id="projectLink" class="link-btn hidden" href="#" target="_blank" rel="noreferrer">Открыть в GitLab</a>
+        </header>
+
+        <nav class="tabs" aria-label="Разделы проекта">
+          <button class="tab active" data-tab="branches" type="button">Ветки</button>
+          <button class="tab" data-tab="commits" type="button">Коммиты</button>
+          <button class="tab" data-tab="mrs" type="button">Merge requests</button>
+        </nav>
+
+        <section id="status" class="status hidden" role="status"></section>
+
+        <section id="branchesTab" class="tab-panel">
+          <div class="panel-head">
+            <h3>Ветки</h3>
+            <button id="refreshBranches" class="secondary-btn" type="button">Обновить</button>
+          </div>
+          <div id="branchesList" class="item-list"></div>
+        </section>
+
+        <section id="commitsTab" class="tab-panel hidden">
+          <div class="panel-head">
+            <div>
+              <h3>История коммитов</h3>
+              <p id="commitScope" class="muted">Все ветки или выбранная ветка</p>
+            </div>
+            <select id="commitBranchSelect" aria-label="Ветка для истории коммитов">
+              <option value="">Все доступные коммиты</option>
+            </select>
+          </div>
+          <div id="commitsList" class="item-list"></div>
+          <button id="loadMoreCommits" class="wide-btn hidden" type="button">Загрузить еще</button>
+        </section>
+
+        <section id="mrsTab" class="tab-panel hidden">
+          <div class="panel-head">
+            <h3>Merge requests</h3>
+            <select id="mrStateSelect" aria-label="Состояние merge request">
+              <option value="all">Все</option>
+              <option value="opened">Открытые</option>
+              <option value="merged">Смерженные</option>
+              <option value="closed">Закрытые</option>
+            </select>
+          </div>
+          <div id="mrsList" class="item-list"></div>
+          <button id="loadMoreMrs" class="wide-btn hidden" type="button">Загрузить еще</button>
+        </section>
+      </section>
+    </main>
+
+    <template id="emptyTemplate">
+      <div class="empty-state">
+        <strong>Пока пусто</strong>
+        <span>Подключитесь к GitLab и выберите репозиторий.</span>
+      </div>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
