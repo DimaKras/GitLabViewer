@@ -109,6 +109,54 @@ label {
   font-weight: 600;
 }
 
+.auth-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-mode legend {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0;
+}
+
+.radio-row {
+  display: flex;
+  grid-template-columns: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.radio-row input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.auth-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.hint {
+  border-left: 3px solid var(--warning);
+  padding-left: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
 input,
 select {
   width: 100%;

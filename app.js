@@ -1,6 +1,10 @@
 const state = {
   baseUrl: "",
+  authMode: "token",
   token: "",
+  oauthToken: "",
+  username: "",
+  password: "",
   projects: [],
   selectedProject: null,
   branches: [],
@@ -11,7 +15,12 @@ const state = {
 
 const els = {
   gitlabUrl: document.querySelector("#gitlabUrl"),
+  authMode: document.querySelectorAll('input[name="authMode"]'),
+  tokenFields: document.querySelector("#tokenFields"),
+  passwordFields: document.querySelector("#passwordFields"),
   gitlabToken: document.querySelector("#gitlabToken"),
+  gitlabUsername: document.querySelector("#gitlabUsername"),
+  gitlabPassword: document.querySelector("#gitlabPassword"),
   rememberSettings: document.querySelector("#rememberSettings"),
   connectBtn: document.querySelector("#connectBtn"),
   clearBtn: document.querySelector("#clearBtn"),
@@ -41,27 +50,84 @@ const els = {
 function loadSettings() {
   const saved = JSON.parse(localStorage.getItem("gitlabViewerSettings") || "{}");
   els.gitlabUrl.value = saved.baseUrl || "https://gitlab.com";
+  setAuthMode(saved.authMode || "token");
   els.gitlabToken.value = saved.token || "";
-  els.rememberSettings.checked = Boolean(saved.baseUrl || saved.token);
+  els.gitlabUsername.value = saved.username || "";
+  els.gitlabPassword.value = "";
+  els.rememberSettings.checked = Boolean(saved.baseUrl || saved.token || saved.username);
 }
 
 function saveSettings() {
   if (!els.rememberSettings.checked) return;
   localStorage.setItem(
     "gitlabViewerSettings",
-    JSON.stringify({ baseUrl: state.baseUrl, token: state.token }),
+    JSON.stringify({
+      baseUrl: state.baseUrl,
+      authMode: state.authMode,
+      token: state.authMode === "token" ? state.token : "",
+      username: state.authMode === "password" ? state.username : "",
+    }),
   );
 }
 
 function clearSettings() {
   localStorage.removeItem("gitlabViewerSettings");
   els.gitlabToken.value = "";
+  els.gitlabUsername.value = "";
+  els.gitlabPassword.value = "";
   els.rememberSettings.checked = false;
   showStatus("Сохраненные настройки очищены.");
 }
 
 function normalizeBaseUrl(url) {
   return url.trim().replace(/\/+$/, "");
+}
+
+function setAuthMode(authMode) {
+  state.authMode = authMode;
+  els.authMode.forEach((input) => {
+    input.checked = input.value === authMode;
+  });
+  els.tokenFields.classList.toggle("hidden", authMode !== "token");
+  els.passwordFields.classList.toggle("hidden", authMode !== "password");
+}
+
+function authHeaders() {
+  if (state.authMode === "password") {
+    return {
+      Authorization: `Bearer ${state.oauthToken}`,
+    };
+  }
+
+  return {
+    "PRIVATE-TOKEN": state.token,
+  };
+}
+
+async function loginWithPassword() {
+  const response = await fetch(`${state.baseUrl}/oauth/token`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    },
+    body: new URLSearchParams({
+      grant_type: "password",
+      username: state.username,
+      password: state.password,
+    }),
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`${response.status} ${response.statusText}: ${details.slice(0, 220)}`);
+  }
+
+  const data = await response.json();
+  state.oauthToken = data.access_token || "";
+  if (!state.oauthToken) {
+    throw new Error("GitLab не вернул OAuth access token.");
+  }
 }
 
 async function gitlab(path, params = {}) {
@@ -74,7 +140,7 @@ async function gitlab(path, params = {}) {
 
   const response = await fetch(url, {
     headers: {
-      "PRIVATE-TOKEN": state.token,
+      ...authHeaders(),
       Accept: "application/json",
     },
   });
@@ -125,18 +191,36 @@ function escapeHtml(value = "") {
 
 async function connect() {
   state.baseUrl = normalizeBaseUrl(els.gitlabUrl.value || "https://gitlab.com");
+  state.authMode = document.querySelector('input[name="authMode"]:checked')?.value || "token";
   state.token = els.gitlabToken.value.trim();
+  state.username = els.gitlabUsername.value.trim();
+  state.password = els.gitlabPassword.value;
 
-  if (!state.baseUrl || !state.token) {
-    showStatus("Укажите URL GitLab и personal access token.", true);
+  if (!state.baseUrl) {
+    showStatus("Укажите URL GitLab.", true);
+    return;
+  }
+
+  if (state.authMode === "token" && !state.token) {
+    showStatus("Укажите personal access token.", true);
+    return;
+  }
+
+  if (state.authMode === "password" && (!state.username || !state.password)) {
+    showStatus("Укажите логин и пароль.", true);
     return;
   }
 
   els.connectBtn.disabled = true;
-  showStatus("Загружаю репозитории...");
+  showStatus(state.authMode === "password" ? "Выполняю вход..." : "Загружаю репозитории...");
 
   try {
+    state.oauthToken = "";
+    if (state.authMode === "password") {
+      await loginWithPassword();
+    }
     saveSettings();
+    showStatus("Загружаю репозитории...");
     const { data } = await gitlab("/projects", {
       membership: true,
       simple: true,
@@ -450,6 +534,7 @@ function setActiveTab(tabName) {
 
 els.connectBtn.addEventListener("click", connect);
 els.clearBtn.addEventListener("click", clearSettings);
+els.authMode.forEach((input) => input.addEventListener("change", () => setAuthMode(input.value)));
 els.repoSearch.addEventListener("input", renderProjects);
 els.refreshBranches.addEventListener("click", loadBranches);
 els.commitBranchSelect.addEventListener("change", () => loadCommits(true));

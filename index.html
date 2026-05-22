@@ -20,10 +20,36 @@
             <input id="gitlabUrl" type="url" placeholder="https://gitlab.com" autocomplete="url" />
           </label>
 
-          <label>
-            <span>Personal access token</span>
-            <input id="gitlabToken" type="password" placeholder="glpat-..." autocomplete="off" />
-          </label>
+          <fieldset class="auth-mode" aria-label="Способ подключения">
+            <legend>Способ подключения</legend>
+            <label class="radio-row">
+              <input type="radio" name="authMode" value="token" checked />
+              <span>Токен</span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="authMode" value="password" />
+              <span>Логин и пароль</span>
+            </label>
+          </fieldset>
+
+          <div id="tokenFields" class="auth-fields">
+            <label>
+              <span>Personal access token</span>
+              <input id="gitlabToken" type="password" placeholder="glpat-..." autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="passwordFields" class="auth-fields hidden">
+            <label>
+              <span>Логин или email</span>
+              <input id="gitlabUsername" type="text" placeholder="username@example.com" autocomplete="username" />
+            </label>
+            <label>
+              <span>Пароль</span>
+              <input id="gitlabPassword" type="password" autocomplete="current-password" />
+            </label>
+            <p class="hint">Пароль обменивается на временный OAuth-токен и не сохраняется. GitLab.com, 2FA и часть corporate-инстансов обычно требуют personal access token.</p>
+          </div>
 
           <div class="toolbar">
             <button id="connectBtn" class="primary-btn" type="button">Подключиться</button>
@@ -34,7 +60,7 @@
 
           <label class="check-row">
             <input id="rememberSettings" type="checkbox" />
-            <span>Запомнить URL и токен в этом браузере</span>
+            <span>Запомнить URL, режим входа, токен или логин</span>
           </label>
         </section>
 
